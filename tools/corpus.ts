@@ -52,8 +52,7 @@ interface ReferenceResult {
 type Outcome = { kind: 'formatted'; text: string } | { kind: 'parse-error'; line: number; message: string } | { kind: 'error'; message: string };
 
 /**
- * Reads the default writer options from the settings contributed in package.json. The indentation is a tab,
- * as the extension uses for SIMIS documents by default.
+ * Reads the default writer options from the settings contributed in package.json.
  * @returns The writer options.
  */
 function readDefaultOptions(): WriterOptions {
@@ -62,6 +61,8 @@ function readDefaultOptions(): WriterOptions {
     const get = <T>(key: string): T => settings[`simisFormatter.${key}`].default as T;
 
     return createWriterOptions({
+        indentSize: get('indentSize'),
+        indentCharacter: get('indentCharacter'),
         preserveQuotes: get('preserveQuotes'),
         preserveComments: get('preserveComments'),
         preserveCommentPosition: get('preserveCommentPosition'),

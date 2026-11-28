@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The indentation is set with the new settings `simisFormatter.indentSize` and `simisFormatter.indentCharacter`, which work as in SimisSharp and indent with one tab by default. It no longer follows the indentation of the editor (`editor.insertSpaces` and `editor.tabSize`), so a file whose indentation VS Code detected as spaces is now indented with tabs, unless the settings say otherwise.
+
 ## 0.1.1 (2026-11-26)
 
 - Starts when a SIMIS file is opened. Version 0.1.0 never started, so VS Code reported that there was no formatter for SIMIS files.

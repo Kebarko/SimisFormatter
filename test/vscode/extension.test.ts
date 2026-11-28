@@ -98,7 +98,7 @@ const HEADER = 'SIMISA@@@@@@@@@@JINX0D0t______';
 /**
  * Formats a new untitled SIMIS document through the formatting provider and applies the edits.
  * @param content The text of the document, with LF line breaks.
- * @param options The indentation passed to the formatter.
+ * @param options The formatting options passed to the formatter, which do not change the indentation.
  * @returns The number of edits and the text of the document after they are applied, with LF line breaks.
  */
 async function formatText(
@@ -140,12 +140,30 @@ suite('Formatting', () => {
         assert.deepStrictEqual(edits ?? [], []);
     });
 
-    test('A document is indented with spaces when the editor inserts spaces', async () => {
+    test('A document is indented with a tab by default, even when the editor inserts spaces', async () => {
         // Act
         const actual = await formatText(`${HEADER}\nWagon ( Mass ( 10t ) )`, { tabSize: 2, insertSpaces: true });
 
         // Assert
-        assert.strictEqual(actual.text, `${HEADER}\nWagon (\n  Mass ( 10t )\n)\n`);
+        assert.strictEqual(actual.text, `${HEADER}\nWagon (\n\tMass ( 10t )\n)\n`);
+    });
+
+    test('The indentation settings change the indentation', async () => {
+        // Arrange
+        const settings = vscode.workspace.getConfiguration('simisFormatter');
+        await settings.update('indentSize', 2, vscode.ConfigurationTarget.Global);
+        await settings.update('indentCharacter', ' ', vscode.ConfigurationTarget.Global);
+
+        try {
+            // Act
+            const actual = await formatText(`${HEADER}\nWagon ( Mass ( 10t ) )`);
+
+            // Assert
+            assert.strictEqual(actual.text, `${HEADER}\nWagon (\n  Mass ( 10t )\n)\n`);
+        } finally {
+            await settings.update('indentSize', undefined, vscode.ConfigurationTarget.Global);
+            await settings.update('indentCharacter', undefined, vscode.ConfigurationTarget.Global);
+        }
     });
 
     test('Text that cannot be parsed gets no edits', async () => {
@@ -194,15 +212,19 @@ suite('Settings', () => {
         const settings = vscode.workspace.getConfiguration('simisFormatter');
 
         // Act
+        const indentSize = settings.get('indentSize');
+        const indentCharacter = settings.get('indentCharacter');
         const preserveQuotes = settings.get('preserveQuotes');
         const inline = settings.get<string[]>('inline');
 
         // Assert
+        assert.strictEqual(indentSize, 1);
+        assert.strictEqual(indentCharacter, '\t');
         assert.strictEqual(preserveQuotes, true);
         assert.ok(inline?.includes('InertiaTensor'));
     });
 
-    test('SIMIS documents are indented with tabs by default', () => {
+    test('The editor inserts tabs in SIMIS documents by default', () => {
         // Act
         const insertSpaces = vscode.workspace.getConfiguration('editor', { languageId: 'simis' }).get('insertSpaces');
 

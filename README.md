@@ -24,18 +24,19 @@ Open a file and run **Format Document** (Shift+Alt+F on Windows). To format SIMI
 }
 ```
 
-Files are indented with tabs, as MSTS writes them. VS Code detects the indentation of each file it opens (`editor.detectIndentation`), so a file indented with spaces keeps its spaces. To indent every SIMIS file with tabs, turn the detection off for SIMIS files:
+Files are indented with one tab per level, as MSTS writes them. The indentation is set with `simisFormatter.indentCharacter` and `simisFormatter.indentSize`, as in SimisSharp, and does not follow the indentation of the editor (`editor.insertSpaces` and `editor.tabSize`). To indent with four spaces, add this to your settings:
 
 ```json
-"[simis]": {
-    "editor.detectIndentation": false
-}
+"simisFormatter.indentCharacter": " ",
+"simisFormatter.indentSize": 4
 ```
 
 ## Settings
 
 | Setting | Default | Description |
 |---|---|---|
+| `simisFormatter.indentSize` | `1` | Number of characters of `indentCharacter` that indent each level of blocks. |
+| `simisFormatter.indentCharacter` | a tab (`"\t"`) | Character that indents each level of blocks, such as a tab or a space. |
 | `simisFormatter.preserveQuotes` | `true` | Keep the quotes of values that were quoted in the file. When off, quotes are written only where a value needs them, such as a value with a space, or where removing them would change the meaning, such as strings joined with `+`. |
 | `simisFormatter.preserveComments` | `true` | Keep comment blocks: `comment ( ... )`, `skip ( ... )` and blocks whose name starts with `#` or `_`. When off, they are removed. |
 | `simisFormatter.preserveCommentPosition` | `true` | Keep a comment block on the same line as the value or block before it, where it was on the same line in the file. |

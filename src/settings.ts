@@ -7,21 +7,19 @@ import { createTableConfig, createWriterOptions, type TableConfig, type WriterOp
 const SECTION = 'simisFormatter';
 
 /**
- * Reads the writer options for `document`: the indentation from the formatting options VS Code passes,
- * and everything else from the `simisFormatter` settings that apply to the document, including folder and language settings.
+ * Reads the writer options for `document` from the `simisFormatter` settings that apply to the document, including folder and language settings.
+ * The indentation comes from these settings too, as in SimisSharp, not from the indentation of the editor.
  * A setting whose value has the wrong type, which settings.json allows, is replaced by its default.
  * @param document The document to format.
- * @param formatting The formatting options VS Code passes to the formatter.
  * @returns The writer options.
  */
-export function getWriterOptions(document: vscode.TextDocument, formatting: vscode.FormattingOptions): WriterOptions {
+export function getWriterOptions(document: vscode.TextDocument): WriterOptions {
     const settings = vscode.workspace.getConfiguration(SECTION, document);
     const defaults = createWriterOptions();
-    const useSpaces = formatting.insertSpaces && Number.isInteger(formatting.tabSize) && formatting.tabSize > 0;
 
     return createWriterOptions({
-        indentCharacter: useSpaces ? ' ' : '\t',
-        indentSize: useSpaces ? formatting.tabSize : 1,
+        indentSize: getIndentSize(settings, defaults.indentSize),
+        indentCharacter: getIndentCharacter(settings, defaults.indentCharacter),
         preserveQuotes: getBoolean(settings, 'preserveQuotes', defaults.preserveQuotes),
         preserveComments: getBoolean(settings, 'preserveComments', defaults.preserveComments),
         preserveCommentPosition: getBoolean(settings, 'preserveCommentPosition', defaults.preserveCommentPosition),
@@ -31,6 +29,28 @@ export function getWriterOptions(document: vscode.TextDocument, formatting: vsco
         inline: getArray(settings, 'inline').filter((path): path is string => typeof path === 'string'),
         table: getArray(settings, 'table').flatMap(toTableConfig),
     });
+}
+
+/**
+ * Reads the `simisFormatter.indentSize` setting.
+ * @param settings The settings of the extension.
+ * @param fallback The value used when the setting is not a whole number of 0 or more.
+ * @returns The number of indent characters per level, or `fallback`.
+ */
+function getIndentSize(settings: vscode.WorkspaceConfiguration, fallback: number): number {
+    const value: unknown = settings.get('indentSize');
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+/**
+ * Reads the `simisFormatter.indentCharacter` setting.
+ * @param settings The settings of the extension.
+ * @param fallback The value used when the setting is not text of one UTF-16 code unit, which SimisSharp's `char` holds.
+ * @returns The indent character, or `fallback`.
+ */
+function getIndentCharacter(settings: vscode.WorkspaceConfiguration, fallback: string): string {
+    const value: unknown = settings.get('indentCharacter');
+    return typeof value === 'string' && value.length === 1 ? value : fallback;
 }
 
 /**

@@ -61,7 +61,7 @@ Run the corpus check after every change to the reader, parser or writer. Report 
 ## Architecture
 
 - `src/core/` holds the parser and writer. It must not import `vscode` or Node modules, so that it runs and is tested in plain Node.
-- `src/extension.ts` registers the provider for the language `simis`. `src/formattingProvider.ts` is the `DocumentFormattingEditProvider`, and `src/settings.ts` turns the settings and VS Code's `FormattingOptions` into `WriterOptions`.
+- `src/extension.ts` registers the provider for the language `simis`. `src/formattingProvider.ts` is the `DocumentFormattingEditProvider`, and `src/settings.ts` turns the settings into `WriterOptions`.
 - `src/` is type-checked without Node types (`types: []` in `tsconfig.json`), so it cannot use Node APIs or `console`. `test/`, `test/vscode/` and `tools/` have their own `tsconfig.json` with Node types.
 - There are no runtime dependencies. The extension is bundled with esbuild into `dist/extension.js` (target Node 20, for VS Code 1.90, the oldest supported version; `@types/vscode` is pinned to 1.90.0 to match). `.vscodeignore` leaves everything but `dist/`, `package.json`, `README.md`, `CHANGELOG.md` and `LICENSE` out of the `.vsix`.
 - Tool versions: TypeScript stays on 6.0 because typescript-eslint does not support TypeScript 7 yet.
@@ -92,7 +92,7 @@ Some of the extensions are also used by other languages (`.env`, `.con`, `.act`,
 
 ### Settings
 
-Every `WriterOptions` property is a setting under `simisFormatter.`, in camel case: `preserveQuotes`, `preserveComments`, `preserveCommentPosition`, `preserveEmptyLines`, `collapseEmptyLines`, `ignoreCase`, `inline` (array of paths), and `table` (array of objects with `name`, `columns`, `columnSeparator`, `offset` and `fixedWidth`). Defaults are those of SimisSharp, and `inline` and `table` default to the lists in SimisSharp's `samples/SimisSharp.Console/writeroptions.json`. Indentation comes from the `FormattingOptions` VS Code passes (`insertSpaces`, `tabSize`). The extension contributes `"[simis]": { "editor.insertSpaces": false }` as a default, because MSTS files are indented with tabs.
+Every `WriterOptions` property is a setting under `simisFormatter.`, in camel case: `indentSize` (integer, 0 or more), `indentCharacter` (string of one character, as SimisSharp's `char`), `preserveQuotes`, `preserveComments`, `preserveCommentPosition`, `preserveEmptyLines`, `collapseEmptyLines`, `ignoreCase`, `inline` (array of paths), and `table` (array of objects with `name`, `columns`, `columnSeparator`, `offset` and `fixedWidth`). Defaults are those of SimisSharp (one tab for the indentation), and `inline` and `table` default to the lists in SimisSharp's `samples/SimisSharp.Console/writeroptions.json`. The indentation comes only from `indentSize` and `indentCharacter`, never from the `FormattingOptions` VS Code passes (`insertSpaces`, `tabSize`), so that the same settings give the same text as SimisSharp. The extension also contributes `"[simis]": { "editor.insertSpaces": false }` as a default, so that typing in the editor indents with tabs, as the formatter does by default.
 
 Each setting needs a `markdownDescription` in `package.json`. Keep the settings and `src/core/options.ts` in sync.
 

@@ -43,7 +43,7 @@ export interface WriterOptions {
     indentSize: number;
 
     /**
-     * Character used for indenting, a tab (`'\t'`) or a space (`' '`). Default is a tab.
+     * Character used for indenting, such as a tab (`'\t'`) or a space (`' '`). Default is a tab.
      */
     indentCharacter: string;
 

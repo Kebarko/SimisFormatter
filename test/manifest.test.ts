@@ -43,9 +43,9 @@ function readSettings(): Map<string, Setting> {
 }
 
 describe('package.json', () => {
-    it('has a setting for every writer option except the indentation', () => {
+    it('has a setting for every writer option', () => {
         // Arrange
-        const options = Object.keys(createWriterOptions()).filter((key) => key !== 'indentSize' && key !== 'indentCharacter');
+        const options = Object.keys(createWriterOptions());
 
         // Act
         const settings = [...readSettings().keys()];
@@ -54,16 +54,16 @@ describe('package.json', () => {
         expect(settings.sort()).toEqual(options.sort());
     });
 
-    it('gives the boolean settings the defaults of SimisSharp', () => {
+    it('gives the settings that are not lists the defaults of SimisSharp', () => {
         // Arrange
         const defaults: Record<string, unknown> = { ...createWriterOptions() };
 
         // Act
-        const booleans = [...readSettings()].filter(([, setting]) => setting.type === 'boolean');
+        const values = [...readSettings()].filter(([, setting]) => setting.type !== 'array');
 
         // Assert
-        expect(booleans.length).toBeGreaterThan(0);
-        for (const [key, setting] of booleans) {
+        expect(values.map(([key]) => key)).toEqual(expect.arrayContaining(['indentSize', 'indentCharacter', 'preserveQuotes']));
+        for (const [key, setting] of values) {
             expect(setting.default, key).toBe(defaults[key]);
         }
     });

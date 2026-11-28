@@ -11,13 +11,13 @@ export class SimisFormattingProvider implements vscode.DocumentFormattingEditPro
     /**
      * Formats `document`.
      * @param document The document to format.
-     * @param options The indentation VS Code uses for the document.
+     * @param _options The indentation of the editor, which is not used: the indentation comes from the settings of the extension, as in SimisSharp.
      * @param token Cancels the request, for example when the document changes.
      * @returns One edit that replaces the whole text, or no edits when the text is not formatted or is already formatted.
      */
     provideDocumentFormattingEdits(
         document: vscode.TextDocument,
-        options: vscode.FormattingOptions,
+        _options: vscode.FormattingOptions,
         token: vscode.CancellationToken,
     ): vscode.TextEdit[] {
         const text = document.getText();
@@ -28,7 +28,7 @@ export class SimisFormattingProvider implements vscode.DocumentFormattingEditPro
         const newLine = document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
         let formatted: string;
         try {
-            formatted = format(text, getWriterOptions(document, options), newLine);
+            formatted = format(text, getWriterOptions(document), newLine);
         } catch (error) {
             const name = vscode.workspace.asRelativePath(document.uri);
             if (error instanceof SimisParseError) {
