@@ -4,7 +4,7 @@ A VS Code extension, written in TypeScript, that formats the text files of Micro
 
 The formatting rules are ported from the C# library **SimisSharp**, which is the reference implementation.
 
-**Scope:** the extension only formats. It has no syntax highlighting, folding, diagnostics, outline or completion. Do not add them unless asked. The language contribution exists only so that VS Code can pick the formatter for these files.
+**Scope:** the extension only formats. It has no syntax highlighting, folding, diagnostics, outline or completion. Do not add them unless asked. The language contribution exists only so that VS Code can pick the formatter for these files. The one feature besides the formatter is the table editor (see "Table editor"), a form for the `table` setting, which the Settings editor can edit only in settings.json.
 
 Repository: https://github.com/Kebarko/SimisFormatter. License: MIT, as SimisSharp.
 
@@ -61,9 +61,10 @@ Run the corpus check after every change to the reader, parser or writer. Report 
 ## Architecture
 
 - `src/core/` holds the parser and writer. It must not import `vscode` or Node modules, so that it runs and is tested in plain Node.
-- `src/extension.ts` registers the provider for the language `simis`. `src/formattingProvider.ts` is the `DocumentFormattingEditProvider`, and `src/settings.ts` turns the settings into `WriterOptions`.
-- `src/` is type-checked without Node types (`types: []` in `tsconfig.json`), so it cannot use Node APIs or `console`. `test/`, `test/vscode/` and `tools/` have their own `tsconfig.json` with Node types.
-- There are no runtime dependencies. The extension is bundled with esbuild into `dist/extension.js` (target Node 20, for VS Code 1.90, the oldest supported version; `@types/vscode` is pinned to 1.90.0 to match). `.vscodeignore` leaves everything but `dist/`, `package.json`, `README.md`, `CHANGELOG.md` and `LICENSE` out of the `.vsix`.
+- `src/extension.ts` registers the provider for the language `simis` and the command of the table editor. `src/formattingProvider.ts` is the `DocumentFormattingEditProvider`, and `src/settings.ts` turns the settings into `WriterOptions`.
+- `src/tableConfigs.ts` reads and writes the entries of the `table` setting, for both the formatter and the table editor. `src/tableEditor.ts` runs the table editor in a webview panel, `src/tableEditorProtocol.ts` holds the types of the messages between the extension and the page, and `src/webview/` holds the page: `tableEditor.ts` (the DOM code), `tableRows.ts` (the rows of the form, without the DOM, so that it is unit-tested in Node) and `tableEditor.css`. Only `src/tableEditor.ts` of these imports `vscode`.
+- `src/` is type-checked without Node types (`types: []` in `tsconfig.json`), so it cannot use Node APIs or `console`. `src/webview/` runs in a browser page and has its own `tsconfig.json` with the DOM types; the root `tsconfig.json` leaves it out. `test/`, `test/vscode/` and `tools/` have their own `tsconfig.json` with Node types.
+- There are no runtime dependencies, also in the page (no UI toolkit; the style sheet uses VS Code's `--vscode-*` theme variables). The extension is bundled with esbuild into `dist/extension.js` (target Node 20, for VS Code 1.90, the oldest supported version; `@types/vscode` is pinned to 1.90.0 to match), and the page into `dist/tableEditor.js` and `dist/tableEditor.css` (target Chromium 122, which VS Code 1.90 uses). `.vscodeignore` leaves everything but `dist/`, `package.json`, `README.md`, `CHANGELOG.md` and `LICENSE` out of the `.vsix`.
 - Tool versions: TypeScript stays on 6.0 because typescript-eslint does not support TypeScript 7 yet.
 
 ### Language contribution
@@ -96,13 +97,23 @@ Every `WriterOptions` property is a setting under `simisFormatter.`, in camel ca
 
 Each setting needs a `markdownDescription` in `package.json`. Keep the settings and `src/core/options.ts` in sync.
 
+### Table editor
+
+The Settings editor shows only "Edit in settings.json" for a list of objects, so the `table` setting has its own form: the command `simisFormatter.editTable` ("SimisFormatter: Edit Table Settings"), which the setting's `markdownDescription` links to with a `command:` link. VS Code generates the `onCommand` activation event for a contributed command, unlike the `onLanguage` event (see "Language contribution").
+
+- It behaves as the Settings editor: it saves the entries as they change (300 ms after the last key press, or when a field loses the focus), in User settings, Workspace settings (when a folder or workspace is open) or the settings of a folder (in a workspace with several folders), chosen in the form. It starts from the list that applies there, such as the default list, says where that list comes from, and names the settings that also set it and take precedence. **Reset** removes the setting from the chosen place after a modal confirmation. Language settings (`"[simis]"`) are not shown.
+- An entry is saved only when it has a path and columns, and an offset that is a whole number of 0 or more; other entries stay in the form with a message. The extension writes only the properties that differ from the defaults (`toTableSetting`).
+- The extension ignores changes of the setting while its own writes are pending, and shows other changes to the form. A change that keeps the entries (such as a change of the places) redraws only the header, so that entries that are not complete stay.
+- Security: the page can show values from workspace settings, also in Restricted Mode, so the HTML of the page holds no values. The script builds the form with the DOM (`textContent`, `value`, `new Option`), never with `innerHTML` or HTML strings. The Content Security Policy allows only the script, with a nonce, and the style sheet, from `dist/`, and no inline styles. The extension checks every message from the page (`readTableConfigs`, known place identifiers).
+- The panel keeps its state when hidden (`retainContextWhenHidden`), and is not restored after VS Code reloads the window.
+
 ## Commands
 
 ```
 npm install
 npm run build          # bundle with esbuild into dist/
 npm run watch          # rebuild on change
-npm run typecheck      # tsc on src/, test/, test/vscode/ and tools/
+npm run typecheck      # tsc on src/, src/webview/, test/, test/vscode/ and tools/
 npm run lint           # eslint
 npm test               # unit tests (Vitest)
 npm run test:vscode    # build, then integration tests in a VS Code downloaded to .vscode-test/
@@ -112,7 +123,7 @@ npm run package        # build the .vsix with @vscode/vsce
 
 If Vitest fails every file with `TypeError: Cannot read properties of undefined (reading 'config')`, the shell entered the project folder with a drive letter in another case (such as `/e/...` in Git Bash); run it from PowerShell, or from `E:\source\repos\Kebarko\SimisFormatter`.
 
-Before reporting a change as done, run `typecheck`, `lint` and `test`, and `test:vscode` when `src/extension.ts`, `src/formattingProvider.ts`, `src/settings.ts` or `package.json` changed.
+Before reporting a change as done, run `typecheck`, `lint` and `test`, and `test:vscode` when `src/extension.ts`, `src/formattingProvider.ts`, `src/settings.ts`, `src/tableEditor.ts` or `package.json` changed. After a change to the page in `src/webview/`, also try the table editor in the development host (F5), because no test runs the DOM code.
 
 CI (`.github/workflows/ci.yml`) runs `typecheck`, `lint`, `test` and `test:vscode` on Windows and Linux for every push to `main` and every pull request, and keeps the `.vsix` built on Linux as an artifact. It cannot run the corpus check, so run that locally.
 
@@ -137,10 +148,11 @@ Press F5 in VS Code ("Run Extension") to try the extension in a development host
 
 ## Tests
 
-- `test/manifest.test.ts` checks that the settings in `package.json` match `WriterOptions`.
+- `test/manifest.test.ts` checks that the settings in `package.json` match `WriterOptions`, and that the command of the table editor is contributed and linked from the `table` setting.
+- `test/tableConfigs.test.ts` and `test/webview/tableRows.test.ts` test the reading and writing of the `table` setting and the rows of the table editor.
 - Unit tests of the core live in `test/core/`. The SimisSharp tests about reading, quoting, comments, paths, wildcards and writing (`SimisReaderTest`, `QuotingTest`, `CommentTest`, `SimisPathServiceTest`, `WildcardMatcherTest`, `WriterTest`, and the round-trip cases of `SimisDocumentTest`) are ported with the same cases and readable names. Keep their `// Arrange`, `// Act`, `// Assert` structure.
 - Each bug fix starts with a test that fails.
-- Integration tests in `test/vscode/` stay few: the extension starts by itself, the language is detected and a fixture is formatted through the provider. They never call `activate()`, so that a missing activation event fails them; the first suite waits for VS Code to start the extension, and the others rely on it.
+- Integration tests in `test/vscode/` stay few: the extension starts by itself, the language is detected, a fixture is formatted through the provider, and the command opens the table editor. They never call `activate()`, so that a missing activation event fails them; the first suite waits for VS Code to start the extension, and the others rely on it.
 - Fixtures in `test/fixtures/` are small, made-up files, saved as MSTS saves them: UTF-16LE with a byte order mark and CRLF (`.editorconfig` and `.gitattributes` keep them so). Never commit files from an MSTS installation or third-party add-ons (see "Test corpus").
 
 ## Git

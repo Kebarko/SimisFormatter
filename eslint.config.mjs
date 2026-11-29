@@ -23,4 +23,11 @@ export default defineConfig(
             globals: globals.node,
         },
     },
+    {
+        // The script of the table editor, which runs in a webview, a browser page.
+        files: ['src/webview/**/*.ts'],
+        languageOptions: {
+            globals: globals.browser,
+        },
+    },
 );

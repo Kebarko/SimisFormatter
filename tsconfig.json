@@ -1,7 +1,7 @@
 {
   // The extension source. It has no Node types, so that src/ cannot depend on Node APIs:
   // the core is plain string processing, and the extension uses only the VS Code API.
-  // test/, test/vscode/ and tools/ have their own tsconfig.json that extends this one.
+  // src/webview/, test/, test/vscode/ and tools/ have their own tsconfig.json that extends this one.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022"],
@@ -20,5 +20,7 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The script of the table editor runs in a browser page, with the DOM types (see src/webview/tsconfig.json).
+  "exclude": ["src/webview"]
 }

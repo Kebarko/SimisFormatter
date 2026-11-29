@@ -65,6 +65,14 @@ Each entry of `simisFormatter.table` has:
 
 Setting `simisFormatter.inline` or `simisFormatter.table` replaces the whole default list, so copy the entries you want to keep from the default value, which the settings editor shows.
 
+### Table editor
+
+The Settings editor can edit `simisFormatter.table` only in settings.json. To edit it in a form, run **SimisFormatter: Edit Table Settings** from the Command Palette, or click the link in the description of the setting.
+
+The form lists the entries in order, one per row, and can add, remove and move them. The separator is chosen from a list (a space, a tab, nothing, or other text), because spaces and tabs cannot be seen in a text field. The form starts from the list that applies, such as the default list, so the entries you do not change are kept.
+
+Like the Settings editor, the form saves the entries as you change them, in the User, Workspace or Folder settings chosen under **Save in**. An entry is saved once it has a path and columns. **Reset** removes the setting from the chosen settings, so that the list that applied before applies again, such as the default list.
+
 ## Encodings
 
 MSTS writes its files in UTF-16 with a byte order mark. VS Code reads such files and saves them in the same encoding, and the formatter does not change it. A file saved in an ANSI code page, such as Windows-1250 for Central European text, must be opened in that encoding: reopen it with **Change File Encoding**, or set `files.encoding` for SIMIS files.

@@ -8,6 +8,15 @@ import { createWriterOptions } from '../src/core';
 interface Setting {
     type: string;
     default: unknown;
+    markdownDescription?: string;
+}
+
+/**
+ * A command contributed in package.json.
+ */
+interface Command {
+    command: string;
+    title: string;
 }
 
 /**
@@ -21,6 +30,7 @@ interface Manifest {
         };
     };
     contributes: {
+        commands?: Command[];
         configuration: {
             properties: Record<string, Setting>;
         };
@@ -66,6 +76,19 @@ describe('package.json', () => {
         for (const [key, setting] of values) {
             expect(setting.default, key).toBe(defaults[key]);
         }
+    });
+
+    it('contributes the command that opens the table editor, and links it from the table setting', () => {
+        // Arrange
+        const manifest = readManifest();
+
+        // Act
+        const commands = (manifest.contributes.commands ?? []).map((command) => command.command);
+        const description = readSettings().get('table')?.markdownDescription;
+
+        // Assert
+        expect(commands).toContain('simisFormatter.editTable');
+        expect(description).toContain('(command:simisFormatter.editTable)');
     });
 
     it('starts the extension when a SIMIS document is opened', () => {

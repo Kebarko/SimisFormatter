@@ -1,0 +1,10 @@
+{
+  // The script of the table editor, which runs in a webview, a browser page: it has the DOM types, and no VS Code API.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": ["./**/*.ts"],
+  // The root project leaves this folder out, and that setting would be inherited.
+  "exclude": []
+}

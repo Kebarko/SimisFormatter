@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { createTableConfig, createWriterOptions, type TableConfig, type WriterOptions } from './core';
+import { createWriterOptions, type WriterOptions } from './core';
+import { readTableConfigs } from './tableConfigs';
 
 /**
  * The section of the settings of the extension, as in `simisFormatter.preserveQuotes`.
@@ -27,7 +28,7 @@ export function getWriterOptions(document: vscode.TextDocument): WriterOptions {
         collapseEmptyLines: getBoolean(settings, 'collapseEmptyLines', defaults.collapseEmptyLines),
         ignoreCase: getBoolean(settings, 'ignoreCase', defaults.ignoreCase),
         inline: getArray(settings, 'inline').filter((path): path is string => typeof path === 'string'),
-        table: getArray(settings, 'table').flatMap(toTableConfig),
+        table: readTableConfigs(settings.get('table')),
     });
 }
 
@@ -74,31 +75,4 @@ function getBoolean(settings: vscode.WorkspaceConfiguration, key: string, fallba
 function getArray(settings: vscode.WorkspaceConfiguration, key: string): unknown[] {
     const value: unknown = settings.get(key);
     return Array.isArray(value) ? value : [];
-}
-
-/**
- * Turns an entry of the `simisFormatter.table` setting into a table configuration.
- * An entry without a `name` and `columns` text is left out, and any other property with the wrong type gets its default.
- * @param entry An item of the setting.
- * @returns The table configuration, or no configuration when the entry is left out.
- */
-function toTableConfig(entry: unknown): TableConfig[] {
-    if (typeof entry !== 'object' || entry === null) {
-        return [];
-    }
-
-    const { name, columns, columnSeparator, offset, fixedWidth } = entry as Record<string, unknown>;
-    if (typeof name !== 'string' || typeof columns !== 'string') {
-        return [];
-    }
-
-    return [
-        createTableConfig({
-            name,
-            columns,
-            ...(typeof columnSeparator === 'string' && { columnSeparator }),
-            ...(typeof offset === 'number' && Number.isInteger(offset) && offset >= 0 && { offset }),
-            ...(typeof fixedWidth === 'boolean' && { fixedWidth }),
-        }),
-    ];
 }

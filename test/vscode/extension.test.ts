@@ -17,17 +17,17 @@ function openFixture(name: string): Thenable<vscode.TextDocument> {
 }
 
 /**
- * Waits until the extension is active, as VS Code activates it by itself.
- * @param extension The extension to wait for.
+ * Waits until a condition is true, such as the extension being active, which VS Code does by itself.
+ * @param condition The condition.
  * @param timeout The longest time to wait, in milliseconds.
- * @returns True when the extension became active in time.
+ * @returns True when the condition became true in time.
  */
-async function whenActive(extension: vscode.Extension<unknown>, timeout: number): Promise<boolean> {
+async function waitUntil(condition: () => boolean, timeout: number): Promise<boolean> {
     const end = Date.now() + timeout;
-    while (!extension.isActive && Date.now() < end) {
+    while (!condition() && Date.now() < end) {
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    return extension.isActive;
+    return condition();
 }
 
 // The tests never call activate() themselves, so that they fail when VS Code would not start the extension.
@@ -41,7 +41,7 @@ suite('Activation', () => {
 
         // Act
         await openFixture('Sample.eng');
-        const active = await whenActive(extension, 10000);
+        const active = await waitUntil(() => extension.isActive, 10000);
 
         // Assert
         assert.strictEqual(active, true);
@@ -230,5 +230,23 @@ suite('Settings', () => {
 
         // Assert
         assert.strictEqual(insertSpaces, false);
+    });
+});
+
+suite('Table editor', () => {
+    test('The command opens the table editor', async () => {
+        // Arrange
+        const findTab = (): vscode.Tab | undefined =>
+            vscode.window.tabGroups.all
+                .flatMap((group) => group.tabs)
+                .find((tab) => tab.input instanceof vscode.TabInputWebview && tab.label === 'SimisFormatter Table Settings');
+
+        // Act
+        await vscode.commands.executeCommand('simisFormatter.editTable');
+        const opened = await waitUntil(() => findTab() !== undefined, 10000);
+
+        // Assert
+        assert.strictEqual(opened, true);
+        await vscode.window.tabGroups.close(findTab() ?? []);
     });
 });

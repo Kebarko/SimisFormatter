@@ -135,6 +135,13 @@
         "firstLine": "^SIMISA@@@@@@@@@@JINX0..t"
       }
     ],
+    "commands": [
+      {
+        "command": "simisFormatter.editTable",
+        "title": "Edit Table Settings",
+        "category": "SimisFormatter"
+      }
+    ],
     "configuration": {
       "title": "SimisFormatter",
       "properties": {
@@ -364,7 +371,7 @@
           ],
           "scope": "resource",
           "order": 10,
-          "markdownDescription": "Blocks whose values are written in rows with a fixed number of columns, such as `ThrottleRPMTab`. When several entries match a block, the first one is used."
+          "markdownDescription": "Blocks whose values are written in rows with a fixed number of columns, such as `ThrottleRPMTab`. When several entries match a block, the first one is used. The entries can be edited in a form with the command [SimisFormatter: Edit Table Settings](command:simisFormatter.editTable)."
         }
       }
     },
@@ -377,7 +384,7 @@
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
-    "typecheck": "tsc -p . && tsc -p test && tsc -p test/vscode --noEmit && tsc -p tools",
+    "typecheck": "tsc -p . && tsc -p src/webview && tsc -p test && tsc -p test/vscode --noEmit && tsc -p tools",
     "lint": "eslint .",
     "test": "vitest run",
     "test:vscode": "npm run build && tsc -p test/vscode && vscode-test",
